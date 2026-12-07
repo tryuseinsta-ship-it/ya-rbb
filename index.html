@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMNISOCIAL AI — Your Entire Social Presence. One Intelligent Platform.</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            bg: "var(--omni-bg)",
+            sidebar: "var(--omni-sidebar)",
+            card: "var(--omni-card)",
+            elevated: "var(--omni-elevated)",
+            primary: "var(--omni-primary)",
+            secondary: "var(--omni-secondary)",
+            foreground: "var(--omni-text)",
+            muted: "var(--omni-muted)",
+            border: "var(--omni-border)"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root, .dark {
+      --omni-bg: #080B14;
+      --omni-sidebar: #0D1220;
+      --omni-card: #111827;
+      --omni-elevated: #172033;
+      --omni-primary: #7965FF;
+      --omni-secondary: #19C8FF;
+      --omni-text: #F8FAFC;
+      --omni-muted: #94A3B8;
+      --omni-border: rgba(148, 163, 184, 0.16);
+    }
+    .light {
+      --omni-bg: #F4F6FB;
+      --omni-sidebar: #FFFFFF;
+      --omni-card: #FFFFFF;
+      --omni-elevated: #EEF2FF;
+      --omni-primary: #634BFF;
+      --omni-secondary: #0284C7;
+      --omni-text: #0F172A;
+      --omni-muted: #475569;
+      --omni-border: rgba(15, 23, 42, 0.12);
+    }
+    body {
+      background-color: var(--omni-bg);
+      color: var(--omni-text);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+    .glass-panel {
+      background: color-mix(in srgb, var(--omni-card) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--omni-border);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-border bg-sidebar transition-transform duration-200 lg:static lg:translate-x-0">
+      <div class="flex h-16 items-center justify-between border-b border-border px-4">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white">
+            <i data-lucide="sparkles" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <div class="text-sm font-bold tracking-wide">OMNISOCIAL AI</div>
+            <div class="text-[10px] text-muted">Local-First OS</div>
+          </div>
+        </div>
+        <button id="closeMobileNav" class="rounded-lg p-1.5 text-muted lg:hidden" aria-label="Close navigation">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div class="border-b border-border p-3">
+        <div class="rounded-xl bg-elevated px-3 py-2 text-xs">
+          <div class="font-semibold">Primary Workspace</div>
+          <div class="mt-0.5 text-[11px] text-muted">Offline / No-API Mode Ready</div>
+        </div>
+      </div>
+
+      <nav id="navList" class="flex-1 space-y-1 overflow-y-auto p-3"></nav>
+
+      <div class="border-t border-border p-3 text-[11px] text-muted">
+        Backend installer: <span class="font-mono text-foreground">setup.js</span>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-bg/85 px-4 backdrop-blur-md lg:px-8">
+        <div class="flex items-center gap-3">
+          <button id="openMobileNav" class="rounded-lg p-2 text-muted hover:bg-elevated lg:hidden" aria-label="Open navigation">
+            <i data-lucide="menu" class="h-5 w-5"></i>
+          </button>
+          <button id="openCmdBtn" class="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs text-muted hover:text-foreground">
+            <i data-lucide="search" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">Search modules & commands...</span>
+            <kbd class="rounded bg-elevated px-1.5 py-0.5 text-[10px]">⌘K</kbd>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="accentPicker" class="hidden items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 sm:flex">
+            <i data-lucide="palette" class="h-3.5 w-3.5 text-muted"></i>
+          </div>
+          <button id="themeToggle" class="rounded-xl border border-border bg-card p-2 text-muted hover:text-foreground" title="Toggle theme">
+            <i data-lucide="sun" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <main id="appMain" class="flex-1 p-4 lg:p-8"></main>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-primary/40 bg-card px-4 py-3 text-xs shadow-xl"></div>
+
+  <!-- Command Palette Modal -->
+  <div id="cmdModal" class="fixed inset-0 z-50 hidden items-start justify-center bg-black/60 pt-24 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-border bg-card p-4 shadow-2xl">
+      <input id="cmdInput" type="text" placeholder="Jump to module..." class="w-full border-b border-border bg-transparent pb-2.5 text-sm focus:outline-none" />
+      <div id="cmdResults" class="mt-3 max-h-64 space-y-1 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Platform Config Modal -->
+  <div id="configModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <form id="configForm" class="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl">
+      <h2 id="configTitle" class="text-lg font-bold">Configure Platform</h2>
+      <p id="configNote" class="mt-1 text-xs text-muted"></p>
+      <div class="mt-4 space-y-3">
+        <div>
+          <label class="mb-1 block text-xs font-medium">App / Client ID (Optional locally)</label>
+          <input id="cfgClientId" class="w-full rounded-xl border border-border bg-elevated px-3 py-2 text-sm" placeholder="Stored locally in browser only" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium">Account Handle / Label</label>
+          <input id="cfgHandle" required class="w-full rounded-xl border border-border bg-elevated px-3 py-2 text-sm" placeholder="@yourbrand" />
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" id="cancelConfigBtn" class="rounded-xl border border-border px-4 py-2 text-xs">Cancel</button>
+        <button type="submit" class="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white">Save Profile</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const PLATFORMS = [
+      { id: "INSTAGRAM", name: "Instagram", color: "#E4405F", maxChars: 2200, textOnly: false, inbox: true, analytics: true, note: "Graph API requires Business/Creator account linked to a Facebook Page." },
+      { id: "FACEBOOK", name: "Facebook", color: "#1877F2", maxChars: 63206, textOnly: true, inbox: true, analytics: true, note: "Pages API publishing; personal profile publishing is deprecated." },
+      { id: "TIKTOK", name: "TikTok", color: "#00F2EA", maxChars: 2200, textOnly: false, inbox: false, analytics: true, note: "Content Posting API; no official general DM inbox." },
+      { id: "YOUTUBE", name: "YouTube", color: "#FF0000", maxChars: 5000, textOnly: false, inbox: true, analytics: true, note: "YouTube Data API v3 supports video/Shorts + comment threads." },
+      { id: "X", name: "X (Twitter)", color: "#E2E8F0", maxChars: 280, textOnly: true, inbox: true, analytics: true, note: "Standard posts capped at 280 characters." },
+      { id: "THREADS", name: "Threads", color: "#FFFFFF", maxChars: 500, textOnly: true, inbox: true, analytics: true, note: "Threads API supports text, images, carousels, and replies." },
+      { id: "LINKEDIN", name: "LinkedIn", color: "#0A66C2", maxChars: 3000, textOnly: true, inbox: true, analytics: true, note: "Member & Organization UGC sharing." },
+      { id: "PINTEREST", name: "Pinterest", color: "#E60023", maxChars: 500, textOnly: false, inbox: false, analytics: true, note: "Pins require image or video plus Board ID." },
+      { id: "SNAPCHAT", name: "Snapchat", color: "#FFFC00", maxChars: 250, textOnly: false, inbox: false, analytics: true, note: "Public Profile API requires partner allowlisting." },
+      { id: "TELEGRAM", name: "Telegram", color: "#26A5E4", maxChars: 4096, textOnly: true, inbox: true, analytics: false, note: "Bot Token API (@BotFather); no native channel reach analytics." },
+      { id: "REDDIT", name: "Reddit", color: "#FF4500", maxChars: 40000, textOnly: true, inbox: true, analytics: false, note: "Requires OAuth app & target subreddit." },
+      { id: "DISCORD", name: "Discord", color: "#5865F2", maxChars: 2000, textOnly: true, inbox: true, analytics: false, note: "Bot/Webhook permissions for authorized server channels." }
+    ];
+
+    const NAV = [
+      { id: "dashboard", label: "Command Center", icon: "layout-dashboard" },
+      { id: "accounts", label: "Integrations (12)", icon: "link-2" },
+      { id: "publish", label: "Omni-Publisher", icon: "send" },
+      { id: "agent", label: "AI Agent & Studio", icon: "bot" },
+      { id: "inbox", label: "AI Reply Classifier", icon: "inbox" },
+      { id: "calendar", label: "Content Calendar", icon: "calendar" },
+      { id: "automations", label: "Automations", icon: "workflow" },
+      { id: "analytics", label: "Analytics & Export", icon: "activity" }
+    ];
+
+    const ACCENTS = ["#7965FF", "#19C8FF", "#22C55E", "#F59E0B", "#EC4899"];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("omnisocial_local_state");
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return {
+        view: "dashboard",
+        theme: "dark",
+        accent: "#7965FF",
+        profiles: {},
+        posts: [],
+        workflows: [
+          {
+            id: "wf_1",
+            name: "Purchase Inquiry -> AI Draft + Approval",
+            active: false,
+            nodes: ["TRIGGER: New Comment", "CONDITION: Purchase Intent", "ACTION: Draft Reply", "APPROVAL: Human Gate"]
+          }
+        ],
+        brandVoice: { formality: 65, friendliness: 80, humor: 25, mode: "APPROVAL" },
+        agentTasks: []
+      };
+    }
+
+    let state = loadState();
+    let activeConfigPlatform = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem("omnisocial_local_state", JSON.stringify(state));
+      } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function classifyIntent(text) {
+      const lower = text.toLowerCase();
+      const sensitive = /\b(lawsuit|legal|refund|fraud|scam|sue)\b/i.test(text);
+      if (/(free crypto|click here now|airdrop)/i.test(lower)) return { intent: "SPAM", sensitive };
+      if (/\b(price|cost|buy|order|discount|pricing)\b/i.test(lower)) return { intent: "PURCHASE_INQUIRY", sensitive };
+      if (/\b(broken|issue|error|help|support|bug)\b/i.test(lower)) return { intent: "SUPPORT_REQUEST", sensitive };
+      if (/\b(terrible|worst|hate|refund|unacceptable)\b/i.test(lower)) return { intent: "COMPLAINT", sensitive: true };
+      if (/\b(love|amazing|great|thanks|awesome)\b/i.test(lower)) return { intent: "COMPLIMENT", sensitive };
+      if (lower.includes("?")) return { intent: "QUESTION", sensitive };
+      return { intent: "GENERAL", sensitive };
+    }
+
+    function setView(viewId) {
+      state.view = viewId;
+      saveState();
+      render();
+      document.getElementById("sidebar").classList.add("-translate-x-full");
+    }
+
+    function renderNav() {
+      const nav = document.getElementById("navList");
+      nav.innerHTML = NAV.map((item) => {
+        const active = state.view === item.id;
+        return `<button data-nav="${item.id}" class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition ${
+          active ? "bg-primary/15 text-primary" : "text-muted hover:bg-elevated hover:text-foreground"
+        }">
+          <i data-lucide="${item.icon}" class="h-4 w-4 shrink-0"></i>
+          <span>${item.label}</span>
+        </button>`;
+      }).join("");
+      nav.querySelectorAll("[data-nav]").forEach((btn) => {
+        btn.addEventListener("click", () => setView(btn.getAttribute("data-nav")));
+      });
+    }
+
+    function renderDashboard() {
+      const configuredCount = Object.keys(state.profiles).length;
+      const scheduledCount = state.posts.filter((p) => p.status === "SCHEDULED").length;
+      const draftCount = state.posts.filter((p) => p.status === "DRAFT").length;
+      const activeWf = state.workflows.filter((w) => w.active).length;
+
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold">Master Command Center</h1>
+            <p class="text-sm text-muted">Your Entire Social Presence. One Intelligent Platform. (Zero-API Local Mode)</p>
+          </div>
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="glass-panel rounded-2xl p-4"><div class="text-xs text-muted">Configured Profiles</div><div class="mt-2 text-2xl font-bold">${configuredCount}</div></div>
+            <div class="glass-panel rounded-2xl p-4"><div class="text-xs text-muted">Saved Drafts</div><div class="mt-2 text-2xl font-bold">${draftCount}</div></div>
+            <div class="glass-panel rounded-2xl p-4"><div class="text-xs text-muted">Scheduled Posts</div><div class="mt-2 text-2xl font-bold">${scheduledCount}</div></div>
+            <div class="glass-panel rounded-2xl p-4"><div class="text-xs text-muted">Active Workflows</div><div class="mt-2 text-2xl font-bold">${activeWf}</div></div>
+          </div>
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div class="glass-panel rounded-2xl p-5">
+              <h2 class="text-base font-semibold">Honest Integration Status</h2>
+              <p class="mt-1 text-xs text-muted">External social APIs and AI keys are not required to organize drafts, test validation, and plan campaigns locally.</p>
+              <div class="mt-4 space-y-2 text-xs">
+                <div class="flex justify-between rounded-xl bg-elevated px-3 py-2"><span>Local Storage Persistence</span><span class="font-mono text-emerald-400">ACTIVE</span></div>
+                <div class="flex justify-between rounded-xl bg-elevated px-3 py-2"><span>External OAuth APIs</span><span class="font-mono text-amber-400">NOT_CONFIGURED (Use setup.js)</span></div>
+                <div class="flex justify-between rounded-xl bg-elevated px-3 py-2"><span>AI Provider Keys</span><span class="font-mono text-amber-400">LOCAL_PLANNER_MODE</span></div>
+              </div>
+            </div>
+            <div class="glass-panel rounded-2xl p-5">
+              <h2 class="text-base font-semibold">Quick Actions</h2>
+              <div class="mt-4 grid grid-cols-2 gap-3 text-xs font-medium">
+                <button data-jump="accounts" class="rounded-xl border border-border bg-elevated p-3 text-left hover:border-primary/50">Configure 12 Platforms</button>
+                <button data-jump="publish" class="rounded-xl border border-border bg-elevated p-3 text-left hover:border-primary/50">Compose & Validate Post</button>
+                <button data-jump="inbox" class="rounded-xl border border-border bg-elevated p-3 text-left hover:border-primary/50">Test Intent Classifier</button>
+                <button data-jump="analytics" class="rounded-xl border border-border bg-elevated p-3 text-left hover:border-primary/50">Export CSV Report</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAccounts() {
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold">Universal Social Media Integration Engine</h1>
+            <p class="text-sm text-muted">Accurate capability matrix for all 12 platforms. Configure local handles now or deploy <span class="font-mono">setup.js</span> for live OAuth 2.0.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            ${PLATFORMS.map((p) => {
+              const saved = state.profiles[p.id];
+              return `
+                <div class="glass-panel flex flex-col justify-between rounded-2xl p-5">
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-3">
+                        <div class="flex h-10 w-10 items-center justify-center rounded-xl font-bold text-black" style="background:${p.color}">${p.name.slice(0,2).toUpperCase()}</div>
+                        <div>
+                          <div class="font-semibold">${p.name}</div>
+                          <div class="text-[11px] text-muted">Max ${p.maxChars.toLocaleString()} chars</div>
+                        </div>
+                      </div>
+                      <span class="rounded-full px-2.5 py-0.5 text-[10px] font-medium ${saved ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400"}">${saved ? saved.handle : "Unconfigured"}</span>
+                    </div>
+                    <div class="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                      <span class="rounded bg-elevated px-2 py-0.5">Text: ${p.textOnly ? "Yes" : "Media Required"}</span>
+                      <span class="rounded bg-elevated px-2 py-0.5">Inbox: ${p.inbox ? "Supported" : "Unsupported"}</span>
+                      <span class="rounded bg-elevated px-2 py-0.5">Analytics: ${p.analytics ? "Supported" : "Unavailable"}</span>
+                    </div>
+                    <p class="mt-3 text-xs text-muted">${p.note}</p>
+                  </div>
+                  <button data-cfg="${p.id}" class="mt-4 w-full rounded-xl border border-border bg-elevated py-2 text-xs font-medium hover:border-primary/50">${saved ? "Update Profile Label" : "Configure Profile"}</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPublish() {
+      const selectedPlatforms = PLATFORMS.map((p) =>
+        `<label class="flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-elevated px-3 py-1.5 text-xs">
+          <input type="checkbox" value="${p.id}" class="pub-platform accent-primary" ${p.id === "X" || p.id === "LINKEDIN" ? "checked" : ""} />
+          <span>${p.name} (${p.maxChars})</span>
+        </label>`
+      ).join("");
+
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold">Omni-Publishing Engine</h1>
+            <p class="text-sm text-muted">Validate per-platform character limits, prevent duplicates, and queue drafts or scheduled posts.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div class="glass-panel space-y-4 rounded-2xl p-5 lg:col-span-2">
+              <div>
+                <div class="mb-2 text-xs font-semibold uppercase text-muted">1. Target Platforms</div>
+                <div class="flex flex-wrap gap-2">${selectedPlatforms}</div>
+              </div>
+              <div>
+                <div class="mb-1 flex justify-between text-xs"><span class="font-semibold uppercase text-muted">2. Post Content</span><span id="charCount" class="font-mono text-muted">0 chars</span></div>
+                <textarea id="pubBody" rows="6" class="w-full rounded-xl border border-border bg-elevated p-3 text-sm focus:outline-none" placeholder="Write your post..."></textarea>
+              </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input id="pubTags" class="rounded-xl border border-border bg-elevated px-3 py-2 text-sm" placeholder="#omnisocial #saas" />
+                <input id="pubDate" type="datetime-local" class="rounded-xl border border-border bg-elevated px-3 py-2 text-sm" />
+              </div>
+              <div id="pubValidation" class="text-xs text-amber-400"></div>
+              <div class="flex flex-wrap gap-2">
+                <button data-save-post="DRAFT" class="rounded-xl border border-border bg-elevated px-4 py-2 text-xs font-semibold">Save Draft</button>
+                <button data-save-post="AWAITING_APPROVAL" class="rounded-xl border border-border bg-elevated px-4 py-2 text-xs font-semibold">Submit for Approval</button>
+                <button data-save-post="SCHEDULED" class="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white">Schedule Post</button>
+              </div>
+            </div>
+            <div class="glass-panel rounded-2xl p-5">
+              <h2 class="text-sm font-semibold">Live Preview</h2>
+              <div id="pubPreview" class="mt-3 whitespace-pre-wrap rounded-xl bg-elevated p-4 text-sm text-muted">Your preview appears here...</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAgent() {
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold">Autonomous AI Agent & Content Studio</h1>
+            <p class="text-sm text-muted">Plan weekly strategies and draft multi-platform content locally without external API keys.</p>
+          </div>
+          <form id="agentForm" class="glass-panel flex gap-3 rounded-2xl p-4">
+            <input id="agentInput" required class="flex-1 bg-transparent text-sm focus:outline-none" placeholder='e.g. "Prepare 3 LinkedIn & X post drafts for product launch"' />
+            <button type="submit" class="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white">Generate Plan</button>
+          </form>
+          <div class="space-y-3">
+            ${state.agentTasks.length === 0 ? `<div class="glass-panel rounded-2xl p-8 text-center text-xs text-muted">No agent tasks executed yet. Enter a command above.</div>` :
+              state.agentTasks.map((t) => `
+                <div class="glass-panel rounded-2xl p-4">
+                  <div class="flex items-center justify-between"><span class="font-semibold text-sm">${t.command}</span><span class="rounded-full bg-elevated px-2.5 py-0.5 font-mono text-[10px]">${t.status}</span></div>
+                  <pre class="mt-3 whitespace-pre-wrap rounded-xl bg-elevated p-3 text-xs">${t.output}</pre>
+                  ${t.status === "AWAITING_CONFIRMATION" ? `<div class="mt-3 flex justify-end gap-2"><button data-approve-task="${t.id}" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black">Approve & Save to Drafts</button></div>` : ""}
+                </div>
+              `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInbox() {
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold">AI Reply Intent Classifier & Brand Voice</h1>
+            <p class="text-sm text-muted">Test real-time intent classification, sensitive-topic escalation, and brand voice settings locally.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div class="glass-panel space-y-4 rounded-2xl p-5">
+              <h2 class="text-sm font-semibold">Test Message Intent & Escalation</h2>
+              <textarea id="inboxSample" rows="4" class="w-full rounded-xl border border-border bg-elevated p-3 text-sm" placeholder="Paste any customer comment or DM (e.g. 'How much does the Pro plan cost?' or 'I want a refund or I will contact legal')"></textarea>
+              <button id="classifyBtn" class="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white">Classify & Check Safety</button>
+              <div id="classifyResult" class="rounded-xl bg-elevated p-3 text-xs text-muted">Classification result appears here.</div>
+            </div>
+            <div class="glass-panel space-y-4 rounded-2xl p-5">
+              <h2 class="text-sm font-semibold">Brand Personality Engine</h2>
+              <label class="block text-xs">Formality (${state.brandVoice.formality}/100)
+                <input id="bvFormality" type="range" min="0" max="100" value="${state.brandVoice.formality}" class="mt-1 w-full accent-primary" />
+              </label>
+              <label class="block text-xs">Friendliness (${state.brandVoice.friendliness}/100)
+                <input id="bvFriendly" type="range" min="0" max="100" value="${state.brandVoice.friendliness}" class="mt-1 w-full accent-primary" />
+              </label>
+              <label class="block text-xs">Reply Mode
+                <select id="bvMode" class="mt-1 w-full rounded-xl border border-border bg-elevated px-3 py-2 text-xs">
+                  ${["MANUAL", "COPILOT", "APPROVAL", "AUTONOMOUS"].map((m) => `<option value="${m}" ${state.brandVoice.mode === m ? "selected" : ""}>${m}</option>`).join("")}
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCalendar() {
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold">Content Calendar & Queue</h1>
+            <p class="text-sm text-muted">All drafts, pending approvals, and scheduled posts stored in your workspace.</p>
+          </div>
+          <div class="glass-panel space-y-3 rounded-2xl p-5">
+            ${state.posts.length === 0 ? `<div class="py-10 text-center text-xs text-muted">No posts created yet. Use Omni-Publisher or AI Agent to create posts.</div>` :
+              state.posts.map((p) => `
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-elevated p-3.5">
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate text-sm font-medium">${p.body}</div>
+                    <div class="mt-1 text-[11px] text-muted">${p.platforms.join(", ")} ${p.scheduledFor ? "· " + p.scheduledFor : ""}</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="rounded-full bg-card px-2.5 py-1 font-mono text-[10px]">${p.status}</span>
+                    <button data-del-post="${p.id}" class="rounded-lg border border-border px-2.5 py-1 text-[11px] text-rose-400 hover:bg-rose-500/10">Delete</button>
+                  </div>
+                </div>
+              `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAutomations() {
+      return `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-2xl font-bold">Automation Workflow Builder</h1>
+              <p class="text-sm text-muted">Node-based trigger -> condition -> action -> approval flows.</p>
+            </div>
+            <button id="addWfBtn" class="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white">Add Support Escalation Template</button>
+          </div>
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            ${state.workflows.map((w) => `
+              <div class="glass-panel rounded-2xl p-5">
+                <div class="flex items-center justify-between">
+                  <div class="font-semibold text-sm">${w.name}</div>
+                  <button data-toggle-wf="${w.id}" class="rounded-full px-3 py-1 font-mono text-[10px] ${w.active ? "bg-emerald-500/20 text-emerald-400" : "bg-elevated text-muted"}">${w.active ? "ACTIVE" : "PAUSED"}</button>
+                </div>
+                <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                  ${w.nodes.map((n, i) => `<span class="rounded-lg border border-border bg-elevated px-2.5 py-1.5">${n}</span>${i < w.nodes.length - 1 ? '<span class="text-muted">-></span>' : ""}`).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAnalytics() {
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold">Analytics & CSV Export</h1>
+              <p class="text-sm text-muted">Transparent reporting: external platform metrics stay marked UNAVAILABLE until real APIs are connected.</p>
+            </div>
+            <button id="exportCsvBtn" class="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white">Download Workspace CSV</button>
+          </div>
+          <div class="glass-panel rounded-2xl p-5">
+            <div class="text-xs text-muted">Total Local Posts Tracked: <strong class="text-foreground">${state.posts.length}</strong> · Configured Platforms: <strong class="text-foreground">${Object.keys(state.profiles).length}</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function attachViewHandlers() {
+      document.querySelectorAll("[data-jump]").forEach((el) => {
+        el.addEventListener("click", () => setView(el.getAttribute("data-jump")));
+      });
+
+      document.querySelectorAll("[data-cfg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-cfg");
+          activeConfigPlatform = PLATFORMS.find((p) => p.id === id);
+          document.getElementById("configTitle").textContent = `Configure ${activeConfigPlatform.name}`;
+          document.getElementById("configNote").textContent = activeConfigPlatform.note;
+          document.getElementById("cfgHandle").value = state.profiles[id]?.handle || "";
+          document.getElementById("cfgClientId").value = state.profiles[id]?.clientId || "";
+          document.getElementById("configModal").classList.remove("hidden");
+          document.getElementById("configModal").classList.add("flex");
+        });
+      });
+
+      const pubBody = document.getElementById("pubBody");
+      if (pubBody) {
+        const updatePreview = () => {
+          const text = pubBody.value;
+          const tags = document.getElementById("pubTags").value;
+          document.getElementById("charCount").textContent = `${text.length} chars`;
+          document.getElementById("pubPreview").textContent = text ? `${text}\n\n${tags}`.trim() : "Your preview appears here...";
+          const selected = [...document.querySelectorAll(".pub-platform:checked")].map((c) => c.value);
+          const errs = [];
+          selected.forEach((pid) => {
+            const p = PLATFORMS.find((x) => x.id === pid);
+            if (p && text.length > p.maxChars) errs.push(`${p.name} exceeds ${p.maxChars} char limit.`);
+            if (p && !p.textOnly) errs.push(`${p.name} requires image/video media via official API.`);
+          });
+          document.getElementById("pubValidation").textContent = errs.join(" ");
+        };
+        pubBody.addEventListener("input", updatePreview);
+        document.getElementById("pubTags").addEventListener("input", updatePreview);
+        document.querySelectorAll(".pub-platform").forEach((c) => c.addEventListener("change", updatePreview));
+
+        document.querySelectorAll("[data-save-post]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const status = btn.getAttribute("data-save-post");
+            const body = pubBody.value.trim();
+            const platforms = [...document.querySelectorAll(".pub-platform:checked")].map((c) => c.value);
+            const scheduledFor = document.getElementById("pubDate").value;
+            if (!body || platforms.length === 0) return showToast("Enter post text and select at least one platform.");
+            if (status === "SCHEDULED" && !scheduledFor) return showToast("Pick a schedule date & time first.");
+            if (state.posts.some((p) => p.body.toLowerCase() === body.toLowerCase())) {
+              return showToast("Duplicate content blocked: identical post already exists.");
+            }
+            state.posts.unshift({ id: "post_" + Date.now(), body, platforms, status, scheduledFor });
+            saveState();
+            showToast(`Saved post as ${status}`);
+            pubBody.value = "";
+            updatePreview();
+          });
+        });
+      }
+
+      const agentForm = document.getElementById("agentForm");
+      if (agentForm) {
+        agentForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const cmd = document.getElementById("agentInput").value.trim();
+          const needsConfirm = /\b(post|publish|schedule|create|draft|reply)\b/i.test(cmd);
+          const output = `Plan for: "${cmd}"\n\n1. Target Audience Hook: Lead with a clear outcome.\n2. Core Value: Share 3 concise takeaways.\n3. CTA: Invite comments or replies.\n\n[Draft generated via Local Planner Mode — connect an AI key in setup.js for LLM generation]`;
+          state.agentTasks.unshift({
+            id: "task_" + Date.now(),
+            command: cmd,
+            status: needsConfirm ? "AWAITING_CONFIRMATION" : "COMPLETED",
+            output
+          });
+          saveState();
+          render();
+        });
+      }
+
+      document.querySelectorAll("[data-approve-task]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tid = btn.getAttribute("data-approve-task");
+          const task = state.agentTasks.find((t) => t.id === tid);
+          if (!task) return;
+          task.status = "CONFIRMED_EXECUTED";
+          state.posts.unshift({ id: "post_" + Date.now(), body: task.output, platforms: ["LINKEDIN", "X"], status: "DRAFT", scheduledFor: "" });
+          saveState();
+          showToast("Approved! Created draft in Content Calendar.");
+          render();
+        });
+      });
+
+      const classifyBtn = document.getElementById("classifyBtn");
+      if (classifyBtn) {
+        classifyBtn.addEventListener("click", () => {
+          const txt = document.getElementById("inboxSample").value.trim();
+          if (!txt) return;
+          const res = classifyIntent(txt);
+          document.getElementById("classifyResult").innerHTML = `Intent: <strong class="text-primary">${res.intent}</strong> · Sensitive Escalation: <strong class="${res.sensitive ? "text-rose-400" : "text-emerald-400"}">${res.sensitive ? "YES (Human Review Required)" : "NO"}</strong>`;
+        });
+        document.getElementById("bvFormality").addEventListener("input", (e) => { state.brandVoice.formality = Number(e.target.value); saveState(); render(); });
+        document.getElementById("bvFriendly").addEventListener("input", (e) => { state.brandVoice.friendliness = Number(e.target.value); saveState(); render(); });
+        document.getElementById("bvMode").addEventListener("change", (e) => { state.brandVoice.mode = e.target.value; saveState(); });
+      }
+
+      document.querySelectorAll("[data-del-post]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-del-post");
+          state.posts = state.posts.filter((p) => p.id !== id);
+          saveState();
+          render();
+        });
+      });
+
+      const addWfBtn = document.getElementById("addWfBtn");
+      if (addWfBtn) {
+        addWfBtn.addEventListener("click", () => {
+          state.workflows.push({
+            id: "wf_" + Date.now(),
+            name: "Complaint / Refund -> Immediate Human Escalation",
+            active: true,
+            nodes: ["TRIGGER: New DM", "CONDITION: Sensitive Keyword", "ACTION: Notify Team", "APPROVAL: Mandatory"]
+          });
+          saveState();
+          render();
+        });
+      }
+      document.querySelectorAll("[data-toggle-wf]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const wf = state.workflows.find((w) => w.id === btn.getAttribute("data-toggle-wf"));
+          if (wf) { wf.active = !wf.active; saveState(); render(); }
+        });
+      });
+
+      const exportBtn = document.getElementById("exportCsvBtn");
+      if (exportBtn) {
+        exportBtn.addEventListener("click", () => {
+          const rows = ["id,status,platforms,scheduledFor,body", ...state.posts.map((p) => `${p.id},${p.status},"${p.platforms.join(";")}",${p.scheduledFor || ""},"${p.body.replace(/"/g, '""')}"`)];
+          const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "omnisocial-workspace-export.csv";
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+      }
+    }
+
+    function render() {
+      renderNav();
+      const main = document.getElementById("appMain");
+      const views = {
+        dashboard: renderDashboard,
+        accounts: renderAccounts,
+        publish: renderPublish,
+        agent: renderAgent,
+        inbox: renderInbox,
+        calendar: renderCalendar,
+        automations: renderAutomations,
+        analytics: renderAnalytics
+      };
+      main.innerHTML = (views[state.view] || renderDashboard)();
+      attachViewHandlers();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function initThemeAndAccent() {
+      document.documentElement.classList.remove("dark", "light");
+      document.documentElement.classList.add(state.theme || "dark");
+      document.documentElement.style.setProperty("--omni-primary", state.accent || "#7965FF");
+
+      const picker = document.getElementById("accentPicker");
+      ACCENTS.forEach((c) => {
+        const b = document.createElement("button");
+        b.className = "h-3.5 w-3.5 rounded-full";
+        b.style.backgroundColor = c;
+        b.title = `Accent ${c}`;
+        b.addEventListener("click", () => {
+          state.accent = c;
+          document.documentElement.style.setProperty("--omni-primary", c);
+          saveState();
+        });
+        picker.appendChild(b);
+      });
+
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        document.documentElement.classList.remove("dark", "light");
+        document.documentElement.classList.add(state.theme);
+        saveState();
+      });
+    }
+
+    // Global controls
+    document.getElementById("openMobileNav").addEventListener("click", () => document.getElementById("sidebar").classList.remove("-translate-x-full"));
+    document.getElementById("closeMobileNav").addEventListener("click", () => document.getElementById("sidebar").classList.add("-translate-x-full"));
+    document.getElementById("cancelConfigBtn").addEventListener("click", () => document.getElementById("configModal").classList.add("hidden"));
+    document.getElementById("configForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!activeConfigPlatform) return;
+      state.profiles[activeConfigPlatform.id] = {
+        handle: document.getElementById("cfgHandle").value.trim(),
+        clientId: document.getElementById("cfgClientId").value.trim()
+      };
+      saveState();
+      document.getElementById("configModal").classList.add("hidden");
+      showToast(`Saved ${activeConfigPlatform.name} profile locally.`);
+      render();
+    });
+
+    const cmdModal = document.getElementById("cmdModal");
+    const cmdInput = document.getElementById("cmdInput");
+    const renderCmdList = (q = "") => {
+      const list = NAV.filter((n) => n.label.toLowerCase().includes(q.toLowerCase()));
+      document.getElementById("cmdResults").innerHTML = list.map((n) =>
+        `<button data-cmd="${n.id}" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-elevated">${n.label}</button>`
+      ).join("");
+      document.querySelectorAll("[data-cmd]").forEach((b) => b.addEventListener("click", () => {
+        cmdModal.classList.add("hidden");
+        setView(b.getAttribute("data-cmd"));
+      }));
+    };
+    document.getElementById("openCmdBtn").addEventListener("click", () => { cmdModal.classList.remove("hidden"); cmdModal.classList.add("flex"); cmdInput.focus(); renderCmdList(); });
+    cmdModal.addEventListener("click", (e) => { if (e.target === cmdModal) cmdModal.classList.add("hidden"); });
+    cmdInput.addEventListener("input", () => renderCmdList(cmdInput.value));
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        cmdModal.classList.toggle("hidden");
+        cmdModal.classList.add("flex");
+        cmdInput.focus();
+        renderCmdList();
+      }
+    });
+
+    initThemeAndAccent();
+    render();
+  </script>
+</body>
+            </html>
